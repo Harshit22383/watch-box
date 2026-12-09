@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Chronos &amp; Scent — Personal Vault</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            carbon: {
+              950: '#090A0F',
+              900: '#11131A',
+              850: '#151821',
+              800: '#1B1F2B',
+              700: '#262B3B',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-carbon-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-blue-500/30 selection:text-cyan-200">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 left-5 sm:left-auto z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-carbon-950/85 backdrop-blur-xl border-b border-white/[0.08]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 p-[1px] shadow-lg shadow-blue-500/20 shrink-0">
+          <div class="w-full h-full bg-carbon-900 rounded-[11px] flex items-center justify-center">
+            <svg class="w-5 h-5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="7"></circle>
+              <polyline points="12 9 12 12 13.5 13.5"></polyline>
+              <path d="M16.51 17.35l-.35 3.83a2 2 0 0 1-2 1.82H9.83a2 2 0 0 1-2-1.82l-.35-3.83m.01-10.7l.35-3.83A2 2 0 0 1 9.83 1h4.35a2 2 0 0 1 2 1.82l.35 3.83"></path>
+            </svg>
+          </div>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-display text-base sm:text-lg font-bold tracking-tight text-white truncate">Chronos &amp; Scent</h1>
+            <span id="header-count-badge" class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/15 text-cyan-300 border border-blue-500/30">0</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
+            <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span id="sync-status-text" class="truncate">Saved on Device (IndexedDB)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Cloud Sync / Auth Button -->
+        <button id="btn-cloud-sync" type="button" class="px-3 py-2 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-white/[0.08] text-slate-200 text-xs font-medium transition active:scale-95 flex items-center gap-2" title="Cloud Sync Status & Cross-Device Backup">
+          <svg id="icon-cloud" class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+          </svg>
+          <span id="cloud-btn-label" class="hidden md:inline">Cloud Sync</span>
+        </button>
+
+        <!-- Export JSON -->
+        <button id="btn-export" type="button" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-white/[0.08] text-slate-300 hover:text-white text-xs font-medium transition active:scale-95 flex items-center gap-1.5" title="Download Full Backup (.json)">
+          <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span class="hidden lg:inline">Export</span>
+        </button>
+
+        <!-- Import JSON -->
+        <label for="input-import" class="cursor-pointer p-2 sm:px-3 sm:py-2 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-white/[0.08] text-slate-300 hover:text-white text-xs font-medium transition active:scale-95 flex items-center gap-1.5" title="Restore Backup (.json)">
+          <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span class="hidden lg:inline">Import</span>
+        </label>
+        <input type="file" id="input-import" accept=".json,application/json" class="hidden" />
+
+        <!-- Primary Add Item CTA -->
+        <button id="btn-open-add" type="button" class="px-3.5 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-blue-600/25 transition active:scale-95 flex items-center gap-1.5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Add Item</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-5">
+
+    <!-- Compact Metrics Strip -->
+    <section aria-label="Vault Metrics" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="bg-carbon-900 border border-white/[0.08] rounded-2xl p-3.5 sm:p-4 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Total Items</p>
+          <p id="stat-total" class="font-display text-2xl font-bold text-white mt-0.5">0</p>
+        </div>
+        <div class="w-9 h-9 rounded-xl bg-slate-800/80 border border-white/[0.06] flex items-center justify-center text-slate-300">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+        </div>
+      </div>
+
+      <div class="bg-carbon-900 border border-white/[0.08] rounded-2xl p-3.5 sm:p-4 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Watches</p>
+          <p id="stat-watches" class="font-display text-2xl font-bold text-blue-400 mt-0.5">0</p>
+        </div>
+        <div class="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="7"></circle>
+            <polyline points="12 9 12 12 13.5 13.5"></polyline>
+            <path d="M16.51 17.35l-.35 3.83a2 2 0 0 1-2 1.82H9.83a2 2 0 0 1-2-1.82l-.35-3.83m.01-10.7l.35-3.83A2 2 0 0 1 9.83 1h4.35a2 2 0 0 1 2 1.82l.35 3.83"></path>
+          </svg>
+        </div>
+      </div>
+
+      <div class="bg-carbon-900 border border-white/[0.08] rounded-2xl p-3.5 sm:p-4 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Fragrances</p>
+          <p id="stat-fragrances" class="font-display text-2xl font-bold text-cyan-400 mt-0.5">0</p>
+        </div>
+        <div class="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 3h6"></path>
+            <path d="M10 3v4"></path>
+            <path d="M14 3v4"></path>
+            <rect x="6" y="7" width="12" height="14" rx="3"></rect>
+            <path d="M12 11v6"></path>
+          </svg>
+        </div>
+      </div>
+
+      <div class="bg-carbon-900 border border-white/[0.08] rounded-2xl p-3.5 sm:p-4 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Favorites</p>
+          <p id="stat-favorites" class="font-display text-2xl font-bold text-indigo-400 mt-0.5">0</p>
+        </div>
+        <div class="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sticky Filter, Search & Sort Control Bar -->
+    <section class="sticky top-16 sm:top-18 z-20 bg-carbon-900/95 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-3.5 sm:p-4 shadow-xl shadow-black/30 space-y-3">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <!-- Category Tabs -->
+        <div role="tablist" class="inline-flex p-1 bg-carbon-950 rounded-xl border border-white/[0.06] w-full lg:w-auto">
+          <button type="button" data-tab="all" class="tab-btn flex-1 lg:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 bg-carbon-800 text-white shadow-sm">
+            <span>All</span>
+            <span id="tab-count-all" class="font-mono text-[11px] px-1.5 py-0.2 rounded bg-white/10 text-slate-300">0</span>
+          </button>
+          <button type="button" data-tab="watch" class="tab-btn flex-1 lg:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200">
+            <span>Watches</span>
+            <span id="tab-count-watch" class="font-mono text-[11px] px-1.5 py-0.2 rounded bg-white/5 text-slate-400">0</span>
+          </button>
+          <button type="button" data-tab="fragrance" class="tab-btn flex-1 lg:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200">
+            <span>Fragrances</span>
+            <span id="tab-count-fragrance" class="font-mono text-[11px] px-1.5 py-0.2 rounded bg-white/5 text-slate-400">0</span>
+          </button>
+        </div>
+
+        <!-- Search, Favorites Toggle & Sort -->
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full lg:w-auto">
+          <div class="relative flex-1 sm:w-64">
+            <svg class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="search-input" type="text" placeholder="Search brand, model, dial, scent..." class="w-full pl-9 pr-8 py-2 bg-carbon-950 border border-white/[0.08] rounded-xl text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition" />
+            <button id="btn-clear-search" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1" aria-label="Clear Search">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <button id="btn-filter-fav" type="button" class="px-3 py-2 rounded-xl bg-carbon-950 border border-white/[0.08] text-slate-400 hover:text-indigo-300 text-xs sm:text-sm font-medium transition active:scale-95 flex items-center gap-1.5 shrink-0" title="Filter Favorites">
+            <svg id="icon-filter-fav" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <span class="hidden sm:inline">Favorites</span>
+          </button>
+
+          <select id="sort-select" aria-label="Sort items" class="px-3 py-2 rounded-xl bg-carbon-950 border border-white/[0.08] text-slate-300 text-xs sm:text-sm focus:outline-none focus:border-blue-500 cursor-pointer shrink-0">
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="name">Name (A–Z)</option>
+            <option value="brand">Brand (A–Z)</option>
+            <option value="rating">Rating (High–Low)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Dynamic Sub-Filter Pills -->
+      <div id="subfilter-bar" class="flex items-center gap-2 overflow-x-auto pt-2.5 border-t border-white/[0.06] text-xs no-scrollbar">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- Collection Grid -->
+    <section aria-label="Vault Grid">
+      <div id="items-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <!-- Item Cards Rendered Here -->
+      </div>
+
+      <!-- Clean Production Empty State -->
+      <div id="empty-state" class="hidden bg-carbon-900/70 border border-dashed border-white/[0.12] rounded-3xl py-16 px-6 text-center space-y-5">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500/20 to-cyan-500/10 border border-blue-500/30 mx-auto flex items-center justify-center text-cyan-400">
+          <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+          </svg>
+        </div>
+        <div class="max-w-md mx-auto space-y-1.5">
+          <h2 id="empty-title" class="font-display text-xl font-bold text-white">Your Vault is Empty</h2>
+          <p id="empty-subtitle" class="text-sm text-slate-400 leading-relaxed">Start cataloging your watches, perfumes, and body sprays with photos and full specifications.</p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <button id="btn-empty-add" type="button" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-sm shadow-lg shadow-blue-600/25 transition active:scale-95 flex items-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>+ Add First Item</span>
+          </button>
+          <button id="btn-load-samples" type="button" class="px-4 py-2.5 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-white/[0.1] text-slate-300 hover:text-white text-sm font-medium transition active:scale-95">
+            Load Demo Items
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: ADD / EDIT ITEM MODAL                                        -->
+  <!-- ===================================================================== -->
+  <div id="modal-form" class="fixed inset-0 z-40 hidden items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
+    <div class="bg-carbon-900 border border-white/[0.1] rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+      <!-- Header -->
+      <div class="px-5 py-4 bg-carbon-850 border-b border-white/[0.08] flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-blue-500/15 border border-blue-500/30 text-cyan-400 flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </div>
+          <h2 id="modal-form-title" class="font-display text-lg font-bold text-white">Add New Item</h2>
+        </div>
+        <button type="button" id="btn-close-form" class="w-8 h-8 rounded-lg bg-carbon-800 hover:bg-carbon-700 text-slate-400 hover:text-white flex items-center justify-center transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Form Body -->
+      <form id="item-form" class="p-5 overflow-y-auto space-y-5 flex-1">
+        <input type="hidden" id="field-id" />
+
+        <!-- Category Switcher -->
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Category</label>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" data-form-category="watch" class="form-cat-btn py-3 px-4 rounded-xl border border-blue-500 bg-blue-500/15 text-white font-semibold text-sm flex items-center justify-center gap-2 transition">
+              <svg class="w-4 h-4 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="7"></circle>
+                <polyline points="12 9 12 12 13.5 13.5"></polyline>
+                <path d="M16.51 17.35l-.35 3.83a2 2 0 0 1-2 1.82H9.83a2 2 0 0 1-2-1.82l-.35-3.83m.01-10.7l.35-3.83A2 2 0 0 1 9.83 1h4.35a2 2 0 0 1 2 1.82l.35 3.83"></path>
+              </svg>
+              <span>Watch</span>
+            </button>
+            <button type="button" data-form-category="fragrance" class="form-cat-btn py-3 px-4 rounded-xl border border-white/[0.08] bg-carbon-950 text-slate-400 hover:text-slate-200 font-medium text-sm flex items-center justify-center gap-2 transition">
+              <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 3h6"></path>
+                <path d="M10 3v4"></path>
+                <path d="M14 3v4"></path>
+                <rect x="6" y="7" width="12" height="14" rx="3"></rect>
+                <path d="M12 11v6"></path>
+              </svg>
+              <span>Perfume / Body Spray</span>
+            </button>
+          </div>
+          <input type="hidden" id="field-category" value="watch" />
+        </div>
+
+        <!-- Photo Upload / Camera Capture -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Item Photo</label>
+            <button type="button" id="btn-remove-photo" class="hidden text-xs text-rose-400 hover:text-rose-300 font-medium">Remove Photo</button>
+          </div>
+          <div id="drop-zone" class="border-2 border-dashed border-white/[0.12] hover:border-blue-500/70 rounded-2xl p-4 bg-carbon-950 transition cursor-pointer flex flex-col sm:flex-row items-center gap-4">
+            <input type="file" id="field-photo-file" accept="image/*" class="hidden" />
+            <div class="w-24 h-24 rounded-xl bg-carbon-850 border border-white/[0.08] flex items-center justify-center overflow-hidden shrink-0">
+              <svg id="photo-placeholder-icon" class="w-8 h-8 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              <img id="photo-preview-img" src="" alt="Preview" class="hidden w-full h-full object-cover" />
+            </div>
+            <div class="text-center sm:text-left space-y-1.5 flex-1">
+              <p class="text-sm font-semibold text-slate-200">Tap to take photo or upload from gallery</p>
+              <p class="text-xs text-slate-400">Drag &amp; drop supported. Auto-optimized to crisp HD JPEG for fast sync.</p>
+              <div class="pt-0.5">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-blue-500/15 border border-blue-500/30 text-cyan-300 text-xs font-medium">
+                  Select or Capture Photo
+                </span>
+              </div>
+            </div>
+          </div>
+          <input type="hidden" id="field-photo-data" />
+        </div>
+
+        <!-- Required Core Fields: Brand & Model/Name -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="field-brand" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Brand *</label>
+            <input type="text" id="field-brand" required placeholder="e.g., Seiko, Casio, Dior, Nivea" class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-white/[0.1] text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label for="field-name" id="label-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Watch Model / Name *</label>
+            <input type="text" id="field-name" required placeholder="e.g., Prospex Speedtimer, G-Shock GA-2100" class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-white/[0.1] text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+          </div>
+        </div>
+
+        <!-- WATCH SPECIFIC FIELDS -->
+        <div id="watch-fields" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="field-movement" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Movement</label>
+              <select id="field-movement" class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-white/[0.1] text-sm text-white focus:outline-none focus:border-blue-500">
+                <option value="Automatic">Automatic</option>
+                <option value="Quartz">Quartz</option>
+                <option value="Chronograph">Chronograph</option>
+                <option value="Mechanical">Mechanical (Hand-Wind)</option>
+                <option value="Solar">Solar / Eco-Drive</option>
+                <option value="Digital / Smart">Digital / Smart</option>
+              </select>
+            </div>
+            <div>
+              <label for="field-dial" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Dial Color</label>
+              <input type="text" id="field-dial" placeholder="e.g., Ice Blue, Matte Black, Panda White" class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-white/[0.1] text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label for="field-case-size" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Case Size (mm)</label>
+              <input type="text" id="field-case-size" placeholder="e.g., 40mm" class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-white/[0.1] text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+            </div>
+            <div>
+              <label for="field-strap" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Strap / Bracelet</label>
+              <input type="text" id="field-strap" placeholder="e.g., Steel Jubilee, Rubber" class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-white/[0.1] text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+            </div>
+            <div>
+              <label for="field-water" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Water Resistance</label>
+              <input type="text" id="field-water" placeholder="e.g., 100m / 10 ATM" class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-white/[0.1] text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- FRAGRANCE SPECIFIC FIELDS -->
+        <div id="fragrance-fields" class="hidden space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="field-frag-type" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Fragrance Type</label>
+              <select id="field-frag-type" class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-white/[0.1] text-sm text-white focus:outline-none focus:border-blue-500">
+                <option value="Perfume (EDP)">Perfume (EDP)</option>
+                <option value="Eau de Toilette (EDT)">Eau de Toilette (EDT)</option>
+                <option value="Extrait / Parfum">Extrait / Parfum</option>
+                <option value="Body Spray">Body Spray</option>
+                <option value="Deodorant / Mist">Deodorant / Mist</option>
+              </select>
+            </div>
+            <div>
+              <label for="field-scent-family" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Scent Family / Key Notes</label>
+              <input type="text" id="field-scent-family" placeholder="e.g., Fresh Citrus, Woody Oud, Vanilla" class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-white/[0.1] text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label for="field-volume" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Bottle Size (ml)</label>
+              <input type="text" id="field-volume" placeholder="e.g., 100 ml" class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-white/[0.1] text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+            </div>
+            <div>
+              <label for="field-longevity" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Longevity</label>
+              <select id="field-longevity" class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-white/[0.1] text-sm text-white focus:outline-none focus:border-blue-500">
+                <option value="Light (2–3 hrs)">Light (2–3 hrs)</option>
+                <option value="Moderate (4–6 hrs)">Moderate (4–6 hrs)</option>
+                <option value="Long-Lasting (7–9 hrs)" selected>Long-Lasting (7–9 hrs)</option>
+                <option value="Beast Mode (10+ hrs)">Beast Mode (10+ hrs)</option>
+              </select>
+            </div>
+            <div>
+              <label for="field-occasion" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Occasion</label>
+              <select id="field-occasion" class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-white/[0.1] text-sm text-white focus:outline-none focus:border-blue-500">
+                <option value="Daily">Daily</option>
+                <option value="Gym / Sport">Gym / Sport</option>
+                <option value="Evening / Date">Evening / Date</option>
+                <option value="Office">Office</option>
+                <option value="Special Occasion">Special Occasion</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive 1-5 Star Rating & Favorite Toggle -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Rating (1–5 Stars)</label>
+            <div id="star-rating-picker" class="flex items-center gap-1.5 bg-carbon-950 border border-white/[0.1] rounded-xl px-3 py-2">
+              <button type="button" data-star="1" class="star-btn p-1 text-amber-400 transition hover:scale-110" aria-label="1 Star">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              </button>
+              <button type="button" data-star="2" class="star-btn p-1 text-amber-400 transition hover:scale-110" aria-label="2 Stars">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              </button>
+              <button type="button" data-star="3" class="star-btn p-1 text-amber-400 transition hover:scale-110" aria-label="3 Stars">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              </button>
+              <button type="button" data-star="4" class="star-btn p-1 text-amber-400 transition hover:scale-110" aria-label="4 Stars">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              </button>
+              <button type="button" data-star="5" class="star-btn p-1 text-amber-400 transition hover:scale-110" aria-label="5 Stars">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              </button>
+              <span id="star-rating-label" class="ml-auto font-mono text-xs text-slate-300 font-semibold">5 / 5</span>
+            </div>
+            <input type="hidden" id="field-rating" value="5" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Pin to Favorites</label>
+            <label class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-white/[0.1] cursor-pointer hover:border-indigo-500/50 transition">
+              <span class="text-sm text-slate-200 font-medium">Mark as Favorite</span>
+              <input type="checkbox" id="field-favorite" class="w-4 h-4 accent-indigo-500 rounded cursor-pointer" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Notes / Story -->
+        <div>
+          <label for="field-notes" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Notes / Story</label>
+          <textarea id="field-notes" rows="2" placeholder="Purchase date, strap combos, compliments, batch code..." class="w-full px-3.5 py-2.5 rounded-xl bg-carbon-950 border border-white/[0.1] text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"></textarea>
+        </div>
+
+        <!-- Footer Buttons -->
+        <div class="pt-3 flex items-center justify-end gap-3 border-t border-white/[0.08]">
+          <button type="button" id="btn-cancel-form" class="px-4 py-2.5 rounded-xl bg-carbon-850 hover:bg-carbon-800 text-slate-300 text-sm font-medium transition">
+            Cancel
+          </button>
+          <button type="submit" id="btn-save-form" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-sm shadow-lg shadow-blue-600/25 transition active:scale-95">
+            Save Item
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: DETAIL VIEW MODAL                                            -->
+  <!-- ===================================================================== -->
+  <div id="modal-detail" class="fixed inset-0 z-40 hidden items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
+    <div class="bg-carbon-900 border border-white/[0.1] rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto">
+      <!-- Image Banner -->
+      <div class="relative h-64 sm:h-80 bg-carbon-950 flex items-center justify-center overflow-hidden border-b border-white/[0.08]">
+        <img id="detail-img" src="" alt="Item Photo" class="w-full h-full object-cover" />
+        <div id="detail-fallback" class="hidden w-full h-full flex-col items-center justify-center bg-gradient-to-br from-carbon-850 to-carbon-950 text-slate-500">
+          <svg class="w-14 h-14 mb-2 text-blue-500/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+          <span class="text-xs font-mono uppercase tracking-wider">No Photo Attached</span>
+        </div>
+
+        <!-- Top Controls -->
+        <div class="absolute top-4 right-4 flex items-center gap-2">
+          <button id="detail-fav-btn" type="button" class="w-10 h-10 rounded-full bg-carbon-950/80 backdrop-blur border border-white/[0.12] flex items-center justify-center transition hover:scale-105" title="Toggle Favorite">
+            <svg class="w-5 h-5 text-indigo-400" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+          </button>
+          <button id="btn-close-detail" type="button" class="w-10 h-10 rounded-full bg-carbon-950/80 backdrop-blur border border-white/[0.12] flex items-center justify-center text-slate-300 hover:text-white transition">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Category Pill -->
+        <div class="absolute bottom-4 left-4">
+          <span id="detail-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-carbon-950/90 backdrop-blur border border-blue-500/40 text-cyan-300">
+            Watch
+          </span>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <div class="p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+          <div>
+            <p id="detail-brand" class="text-xs font-bold uppercase tracking-widest text-blue-400">Brand</p>
+            <h3 id="detail-name" class="font-display text-2xl font-bold text-white mt-0.5">Model Name</h3>
+          </div>
+          <div id="detail-rating" class="font-mono text-xs font-semibold text-amber-300 bg-carbon-950 px-3 py-1.5 rounded-xl border border-white/[0.08] self-start">
+            ★ 5 / 5
+          </div>
+        </div>
+
+        <!-- Specs Grid -->
+        <div id="detail-specs" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Notes -->
+        <div id="detail-notes-box" class="bg-carbon-950 border border-white/[0.08] rounded-2xl p-4">
+          <p class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold mb-1">Notes &amp; Story</p>
+          <p id="detail-notes" class="text-sm text-slate-300 leading-relaxed"></p>
+        </div>
+
+        <!-- Action Footer -->
+        <div class="pt-3 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <button id="btn-delete-init" type="button" class="px-4 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs sm:text-sm font-medium transition flex items-center gap-2">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              <span>Delete</span>
+            </button>
+            <div id="delete-confirm-prompt" class="hidden items-center gap-2">
+              <span class="text-xs text-rose-300 font-medium">Permanently delete?</span>
+              <button id="btn-delete-confirm" type="button" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">Yes, Delete</button>
+              <button id="btn-delete-cancel" type="button" class="px-3 py-1.5 rounded-lg bg-carbon-800 text-slate-300 text-xs transition">Cancel</button>
+            </div>
+          </div>
+
+          <button id="btn-detail-edit" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs sm:text-sm transition active:scale-95 flex items-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+            </svg>
+            <span>Edit Item</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: CLOUD SYNC & DEVICE BACKUP MODAL                             -->
+  <!-- ===================================================================== -->
+  <div id="modal-cloud" class="fixed inset-0 z-40 hidden items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
+    <div class="bg-carbon-900 border border-white/[0.1] rounded-3xl w-full max-w-md shadow-2xl overflow-hidden my-auto p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+            </svg>
+          </div>
+          <h3 class="font-display text-lg font-bold text-white">Storage &amp; Cloud Sync</h3>
+        </div>
+        <button id="btn-close-cloud" type="button" class="w-8 h-8 rounded-lg bg-carbon-800 hover:bg-carbon-700 text-slate-400 hover:text-white flex items-center justify-center">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div id="cloud-status-card" class="bg-carbon-950 border border-white/[0.08] rounded-2xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Storage Engine</span>
+          <span id="cloud-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">IndexedDB Active</span>
+        </div>
+        <p id="cloud-description" class="text-xs text-slate-300 leading-relaxed">
+          Your items and HD photos are saved in high-capacity IndexedDB storage on this device.
+        </p>
+        <p id="cloud-uid-display" class="hidden font-mono text-[11px] text-cyan-300 break-all pt-1 border-t border-white/[0.06]"></p>
+      </div>
+
+      <!-- Google / Cloud Sign-In Section (shown when Firebase config is present) -->
+      <div id="firebase-auth-controls" class="hidden space-y-2.5">
+        <button id="btn-google-signin" type="button" class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-semibold text-sm transition flex items-center justify-center gap-2.5 shadow">
+          <svg class="w-4 h-4" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+          </svg>
+          <span>Sign in with Google to Sync</span>
+        </button>
+        <button id="btn-google-signout" type="button" class="hidden w-full py-2.5 px-4 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-white/[0.1] text-slate-200 text-sm font-medium transition">
+          Sign Out of Google
+        </button>
+      </div>
+
+      <!-- Direct File Backup Actions -->
+      <div class="space-y-2.5 pt-1">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Phone Switch / Reset Protection</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btn-modal-export" type="button" class="py-2.5 px-3 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-cyan-300 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            <span>Export .JSON</span>
+          </button>
+          <button id="btn-modal-import" type="button" class="py-2.5 px-3 rounded-xl bg-carbon-850 hover:bg-carbon-800 border border-white/[0.1] text-slate-200 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            <span>Import .JSON</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Module Script -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. HIGH-CAPACITY INDEXEDDB ENGINE (No 5MB localStorage limit for photos!)
+    // =========================================================================
+    const DB_NAME = 'ChronosScentVaultDB';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'vault_items';
+
+    function openIndexedDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function idbGetAll() {
+      const db = await openIndexedDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbPut(item) {
+      const db = await openIndexedDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.put(item);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function idbDelete(id) {
+      const db = await openIndexedDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.delete(id);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    // =========================================================================
+    // 2. FIREBASE CLOUD SYNC ENGINE (Optional / Automatic if configured)
+    // =========================================================================
+    let firebaseApp = null;
+    let auth = null;
+    let firestore = null;
+    let currentUser = null;
+    let unsubscribeSnapshot = null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'chronos-scent-vault';
+
+    async function initCloudSync() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          return; // Pure IndexedDB mode works 100% standalone
+        }
+        const config = JSON.parse(__firebase_config);
+        firebaseApp = initializeApp(config);
+        auth = getAuth(firebaseApp);
+        firestore = getFirestore(firebaseApp);
+
+        document.getElementById('firebase-auth-controls').classList.remove('hidden');
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, (user) => {
+          currentUser = user;
+          updateCloudUI(user);
+          if (user) {
+            attachFirestoreListener(user.uid);
+          } else if (unsubscribeSnapshot) {
+            unsubscribeSnapshot();
+            unsubscribeSnapshot = null;
+          }
+        });
+      } catch (err) {
+        console.warn('Running in offline IndexedDB mode:', err.message);
+      }
+    }
+
+    function updateCloudUI(user) {
+      const statusText = document.getElementById('sync-status-text');
+      const syncDot = document.getElementById('sync-dot');
+      const cloudBtnLabel = document.getElementById('cloud-btn-label');
+      const cloudBadge = document.getElementById('cloud-badge');
+      const cloudUidDisplay = document.getElementById('cloud-uid-display');
+      const btnGoogleIn = document.getElementById('btn-google-signin');
+      const btnGoogleOut = document.getElementById('btn-google-signout');
+
+      if (user && !user.isAnonymous) {
+        statusText.textContent = `Synced: ${user.displayName || user.email || 'Google Account'}`;
+        syncDot.className = 'w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse';
+        cloudBtnLabel.textContent = user.displayName ? user.displayName.split(' ')[0] : 'Synced';
+        cloudBadge.textContent = 'Cloud Sync Active';
+        cloudUidDisplay.textContent = `Account ID: ${user.uid}`;
+        cloudUidDisplay.classList.remove('hidden');
+        btnGoogleIn.classList.add('hidden');
+        btnGoogleOut.classList.remove('hidden');
+      } else if (user) {
+        statusText.textContent = 'Cloud Guest + Device Sync';
+        syncDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+        cloudBtnLabel.textContent = 'Cloud Sync';
+        cloudBadge.textContent = 'Guest Cloud + IndexedDB';
+        cloudUidDisplay.textContent = `Session ID: ${user.uid}`;
+        cloudUidDisplay.classList.remove('hidden');
+        btnGoogleIn.classList.remove('hidden');
+        btnGoogleOut.classList.add('hidden');
+      }
+    }
+
+    function attachFirestoreListener(uid) {
+      if (!firestore) return;
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      const colRef = collection(firestore, 'artifacts', appId, 'users', uid, 'vault_items');
+      unsubscribeSnapshot = onSnapshot(
+        colRef,
+        async (snapshot) => {
+          const cloudItems = [];
+          snapshot.forEach((docSnap) => {
+            cloudItems.push(docSnap.data());
+          });
+          if (cloudItems.length > 0) {
+            // Merge cloud items into IndexedDB and state
+            const map = new Map(state.items.map((i) => [i.id, i]));
+            for (const cItem of cloudItems) {
+              map.set(cItem.id, cItem);
+              await idbPut(cItem);
+            }
+            state.items = Array.from(map.values());
+            renderAll();
+          }
+        },
+        (error) => {
+          console.warn('Firestore listener notice:', error.message);
+        }
+      );
+    }
+
+    async function syncSaveItem(item) {
+      await idbPut(item);
+      if (firestore && currentUser) {
+        try {
+          const docRef = doc(firestore, 'artifacts', appId, 'users', currentUser.uid, 'vault_items', item.id);
+          await setDoc(docRef, item);
+        } catch (err) {
+          console.warn('Cloud save skipped (saved locally):', err.message);
+        }
+      }
+    }
+
+    async function syncDeleteItem(id) {
+      await idbDelete(id);
+      if (firestore && currentUser) {
+        try {
+          const docRef = doc(firestore, 'artifacts', appId, 'users', currentUser.uid, 'vault_items', id);
+          await deleteDoc(docRef);
+        } catch (err) {
+          console.warn('Cloud delete skipped:', err.message);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 3. APPLICATION STATE & DEMO SAMPLES (Only loaded on explicit button click)
+    // =========================================================================
+    const state = {
+      items: [],
+      activeTab: 'all',        // 'all' | 'watch' | 'fragrance'
+      activeSubFilter: 'all',  // dynamic pill filter
+      onlyFavorites: false,
+      searchQuery: '',
+      sortBy: 'newest',
+      detailItemId: null,
+    };
+
+    const DEMO_ITEMS = [
+      {
+        id: 'demo-watch-1',
+        category: 'watch',
+        brand: 'Seiko',
+        name: 'Prospex Speedtimer SSC813',
+        movement: 'Solar',
+        dial: 'Panda White / Black Subdials',
+        caseSize: '39mm',
+        strap: 'Stainless Steel Bracelet',
+        waterResistance: '100m / 10 ATM',
+        rating: 5,
+        favorite: true,
+        notes: 'Compact 39mm solar chronograph with curved sapphire crystal. Grab-and-go daily favorite.',
+        photo: '',
+        createdAt: Date.now() - 30000
+      },
+      {
+        id: 'demo-frag-1',
+        category: 'fragrance',
+        brand: 'Yves Saint Laurent',
+        name: 'Y Eau de Parfum',
+        fragType: 'Perfume (EDP)',
+        scentFamily: 'Fresh Aromatic — Apple, Sage, Tonka Bean',
+        volume: '100 ml',
+        longevity: 'Long-Lasting (7–9 hrs)',
+        occasion: 'Daily',
+        rating: 5,
+        favorite: true,
+        notes: 'Clean, crisp, and versatile signature scent for office and evening wear.',
+        photo: '',
+        createdAt: Date.now() - 20000
+      },
+      {
+        id: 'demo-frag-2',
+        category: 'fragrance',
+        brand: 'Nivea Men',
+        name: 'Deep Impact Espresso Body Spray',
+        fragType: 'Body Spray',
+        scentFamily: 'Woody Aromatic — Cedarwood, Espresso',
+        volume: '150 ml',
+        longevity: 'Moderate (4–6 hrs)',
+        occasion: 'Gym / Sport',
+        rating: 4,
+        favorite: false,
+        notes: 'Zero-residue daily body spray for post-workout freshness.',
+        photo: '',
+        createdAt: Date.now() - 10000
+      }
+    ];
+
+    // =========================================================================
+    // 4. UTILITIES (Toast, Escaping, Image Compression)
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const isError = type === 'error';
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border text-xs sm:text-sm font-medium shadow-2xl backdrop-blur-xl transition-all duration-300 transform translate-y-2 opacity-0 ${
+        isError
+          ? 'bg-carbon-900/95 border-rose-500/40 text-rose-200'
+          : 'bg-carbon-900/95 border-blue-500/40 text-cyan-200'
+      }`;
+      toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full ${isError ? 'bg-rose-400' : 'bg-cyan-400'} shrink-0"></span>
+        <span>${escapeHtml(message)}</span>
+      `;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 280);
+      }, 3000);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function compressImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Please select a valid image file.', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const MAX_WIDTH = 900;
+          let width = img.width;
+          let height = img.height;
+          if (width > MAX_WIDTH) {
+            height = Math.round((height * MAX_WIDTH) / width);
+            width = MAX_WIDTH;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          setFormPhotoPreview(jpegDataUrl);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setFormPhotoPreview(dataUrl) {
+      const hiddenInput = document.getElementById('field-photo-data');
+      const imgEl = document.getElementById('photo-preview-img');
+      const iconEl = document.getElementById('photo-placeholder-icon');
+      const removeBtn = document.getElementById('btn-remove-photo');
+      const fileInput = document.getElementById('field-photo-file');
+
+      hiddenInput.value = dataUrl || '';
+      if (dataUrl) {
+        imgEl.src = dataUrl;
+        imgEl.classList.remove('hidden');
+        iconEl.classList.add('hidden');
+        removeBtn.classList.remove('hidden');
+      } else {
+        imgEl.src = '';
+        imgEl.classList.add('hidden');
+        iconEl.classList.remove('hidden');
+        removeBtn.classList.add('hidden');
+        fileInput.value = '';
+      }
+    }
+
+    // =========================================================================
+    // 5. RENDERING PIPELINE
+    // =========================================================================
+    function updateCounts() {
+      const total = state.items.length;
+      const watches = state.items.filter((i) => i.category === 'watch').length;
+      const fragrances = state.items.filter((i) => i.category === 'fragrance').length;
+      const favorites = state.items.filter((i) => i.favorite).length;
+
+      document.getElementById('header-count-badge').textContent = total;
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-watches').textContent = watches;
+      document.getElementById('stat-fragrances').textContent = fragrances;
+      document.getElementById('stat-favorites').textContent = favorites;
+
+      document.getElementById('tab-count-all').textContent = total;
+      document.getElementById('tab-count-watch').textContent = watches;
+      document.getElementById('tab-count-fragrance').textContent = fragrances;
+    }
+
+    function renderSubFilters() {
+      const bar = document.getElementById('subfilter-bar');
+      let pills = [];
+
+      if (state.activeTab === 'all') {
+        pills = [
+          { id: 'all', label: 'All Items' },
+          { id: 'watch', label: 'Watches' },
+          { id: 'perfume', label: 'Perfumes (EDP/EDT)' },
+          { id: 'bodyspray', label: 'Body Sprays & Mists' },
+        ];
+      } else if (state.activeTab === 'watch') {
+        pills = [
+          { id: 'all', label: 'All Watches' },
+          { id: 'Automatic', label: 'Automatic' },
+          { id: 'Quartz', label: 'Quartz' },
+          { id: 'Chronograph', label: 'Chronograph' },
+          { id: 'Mechanical', label: 'Mechanical' },
+          { id: 'Solar', label: 'Solar' },
+          { id: 'Digital / Smart', label: 'Digital / Smart' },
+        ];
+      } else if (state.activeTab === 'fragrance') {
+        pills = [
+          { id: 'all', label: 'All Fragrances' },
+          { id: 'perfume', label: 'Perfume / EDP / EDT' },
+          { id: 'bodyspray', label: 'Body Spray / Mist' },
+        ];
+      }
+
+      bar.innerHTML = pills
+        .map((p) => {
+          const active = state.activeSubFilter === p.id;
+          return `<button type="button" data-subfilter="${p.id}" class="subfilter-pill px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition active:scale-95 ${
+            active
+              ? 'bg-blue-500/20 text-cyan-300 border border-blue-500/40'
+              : 'bg-carbon-950 text-slate-400 hover:text-slate-200 border border-white/[0.06]'
+          }">${p.label}</button>`;
+        })
+        .join('');
+    }
+
+    function getFilteredAndSortedItems() {
+      return state.items
+        .filter((item) => {
+          if (state.activeTab === 'watch' && item.category !== 'watch') return false;
+          if (state.activeTab === 'fragrance' && item.category !== 'fragrance') return false;
+
+          if (state.activeSubFilter !== 'all') {
+            if (state.activeSubFilter === 'watch' && item.category !== 'watch') return false;
+            if (state.activeSubFilter === 'perfume') {
+              if (item.category !== 'fragrance') return false;
+              const t = (item.fragType || '').toLowerCase();
+              if (t.includes('spray') || t.includes('mist') || t.includes('deodorant')) return false;
+            }
+            if (state.activeSubFilter === 'bodyspray') {
+              if (item.category !== 'fragrance') return false;
+              const t = (item.fragType || '').toLowerCase();
+              if (!t.includes('spray') && !t.includes('mist') && !t.includes('deodorant')) return false;
+            }
+            if (state.activeTab === 'watch' && item.movement !== state.activeSubFilter) return false;
+          }
+
+          if (state.onlyFavorites && !item.favorite) return false;
+
+          if (state.searchQuery.trim() !== '') {
+            const q = state.searchQuery.toLowerCase();
+            const searchable = [
+              item.brand,
+              item.name,
+              item.movement,
+              item.dial,
+              item.caseSize,
+              item.strap,
+              item.fragType,
+              item.scentFamily,
+              item.occasion,
+              item.notes,
+            ]
+              .filter(Boolean)
+              .join(' ')
+              .toLowerCase();
+            if (!searchable.includes(q)) return false;
+          }
+
+          return true;
+        })
+        .sort((a, b) => {
+          if (state.sortBy === 'oldest') return (a.createdAt || 0) - (b.createdAt || 0);
+          if (state.sortBy === 'name') return (a.name || '').localeCompare(b.name || '');
+          if (state.sortBy === 'brand') return (a.brand || '').localeCompare(b.brand || '');
+          if (state.sortBy === 'rating') return Number(b.rating || 0) - Number(a.rating || 0);
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        });
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('items-grid');
+      const emptyState = document.getElementById('empty-state');
+      const filtered = getFilteredAndSortedItems();
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        grid.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+
+        const isVaultCompletelyEmpty = state.items.length === 0;
+        document.getElementById('empty-title').textContent = isVaultCompletelyEmpty
+          ? 'Your Vault is Empty'
+          : 'No Matching Items Found';
+        document.getElementById('empty-subtitle').textContent = isVaultCompletelyEmpty
+          ? 'Add your first watch, perfume, or body spray with photos and full specifications.'
+          : 'Try clearing your search filter or switching categories.';
+        document.getElementById('btn-load-samples').classList.toggle('hidden', !isVaultCompletelyEmpty);
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.classList.remove('hidden');
+
+      grid.innerHTML = filtered
+        .map((item) => {
+          const isWatch = item.category === 'watch';
+          const pillLabel = isWatch ? item.movement || 'Watch' : item.fragType || 'Fragrance';
+          const pillColor = isWatch
+            ? 'text-blue-300 border-blue-500/30 bg-blue-500/10'
+            : 'text-cyan-300 border-cyan-500/30 bg-cyan-500/10';
+
+          const specChips = isWatch
+            ? [
+                item.dial ? `Dial: ${item.dial}` : '',
+                item.caseSize ? item.caseSize : '',
+                item.strap ? item.strap : '',
+              ].filter(Boolean)
+            : [
+                item.volume ? item.volume : '',
+                item.scentFamily ? item.scentFamily.split('—')[0].trim() : '',
+                item.occasion ? item.occasion : '',
+              ].filter(Boolean);
+
+          const mediaHtml = item.photo
+            ? `<img src="${item.photo}" alt="${escapeHtml(item.brand)} ${escapeHtml(item.name)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" loading="lazy" />`
+            : `<div class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-carbon-850 via-carbon-900 to-carbon-950">
+                <div class="w-12 h-12 rounded-2xl bg-carbon-950/90 border border-white/[0.08] flex items-center justify-center mb-2 ${isWatch ? 'text-blue-400/70' : 'text-cyan-400/70'}">
+                  ${
+                    isWatch
+                      ? '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7"></circle><polyline points="12 9 12 12 13.5 13.5"></polyline><path d="M16.51 17.35l-.35 3.83a2 2 0 0 1-2 1.82H9.83a2 2 0 0 1-2-1.82l-.35-3.83m.01-10.7l.35-3.83A2 2 0 0 1 9.83 1h4.35a2 2 0 0 1 2 1.82l.35 3.83"></path></svg>'
+                      : '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3h6"></path><path d="M10 3v4"></path><path d="M14 3v4"></path><rect x="6" y="7" width="12" height="14" rx="3"></rect><path d="M12 11v6"></path></svg>'
+                  }
+                </div>
+                <span class="font-mono text-[10px] uppercase tracking-widest text-slate-500">${escapeHtml(item.brand)}</span>
+              </div>`;
+
+          return `
+            <article data-card-id="${item.id}" class="group bg-carbon-900 border border-white/[0.08] hover:border-blue-500/40 rounded-2xl overflow-hidden shadow-lg hover:shadow-blue-500/10 transition-all duration-200 flex flex-col cursor-pointer">
+              <div class="relative h-48 sm:h-52 bg-carbon-950 overflow-hidden border-b border-white/[0.06]">
+                ${mediaHtml}
+                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg backdrop-blur-md border text-[11px] font-semibold ${pillColor}">
+                  ${escapeHtml(pillLabel)}
+                </span>
+                <button type="button" data-fav-id="${item.id}" aria-label="Toggle Favorite" class="card-fav-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-carbon-950/80 backdrop-blur-md border border-white/[0.12] flex items-center justify-center transition hover:scale-110 active:scale-95 ${
+                  item.favorite ? 'text-amber-400' : 'text-slate-400 hover:text-amber-300'
+                }">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${item.favorite ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                  </svg>
+                </button>
+                <span class="absolute bottom-3 right-3 px-2 py-0.5 rounded-md bg-carbon-950/85 backdrop-blur border border-white/[0.1] font-mono text-[11px] font-semibold text-amber-300">
+                  ★ ${Number(item.rating || 5)}
+                </span>
+              </div>
+
+              <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+                <div>
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-blue-400">${escapeHtml(item.brand)}</p>
+                  <h3 class="font-display text-base sm:text-lg font-bold text-white group-hover:text-cyan-200 transition line-clamp-1 mt-0.5">${escapeHtml(item.name)}</h3>
+                  ${
+                    item.notes
+                      ? `<p class="text-xs text-slate-400 line-clamp-2 mt-1.5 leading-relaxed">${escapeHtml(item.notes)}</p>`
+                      : ''
+                  }
+                </div>
+
+                <div class="pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center gap-1.5">
+                  ${specChips
+                    .slice(0, 3)
+                    .map(
+                      (chip) =>
+                        `<span class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-carbon-950 border border-white/[0.07] text-slate-300 truncate max-w-[160px]">${escapeHtml(chip)}</span>`
+                    )
+                    .join('')}
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    function renderAll() {
+      updateCounts();
+      renderSubFilters();
+      renderGrid();
+    }
+
+    // =========================================================================
+    // 6. MODAL INTERACTIONS (ADD/EDIT, DETAIL VIEW, CLOUD SYNC)
+    // =========================================================================
+    function setStarPickerValue(val) {
+      const rating = Math.max(1, Math.min(5, Number(val) || 5));
+      document.getElementById('field-rating').value = rating;
+      document.getElementById('star-rating-label').textContent = `${rating} / 5`;
+      document.querySelectorAll('.star-btn').forEach((btn) => {
+        const starVal = Number(btn.dataset.star);
+        if (starVal <= rating) {
+          btn.classList.remove('text-slate-600');
+          btn.classList.add('text-amber-400');
+        } else {
+          btn.classList.remove('text-amber-400');
+          btn.classList.add('text-slate-600');
+        }
+      });
+    }
+
+    function setFormCategory(cat) {
+      document.getElementById('field-category').value = cat;
+      document.querySelectorAll('.form-cat-btn').forEach((btn) => {
+        const active = btn.dataset.formCategory === cat;
+        btn.className = active
+          ? 'form-cat-btn py-3 px-4 rounded-xl border border-blue-500 bg-blue-500/15 text-white font-semibold text-sm flex items-center justify-center gap-2 transition'
+          : 'form-cat-btn py-3 px-4 rounded-xl border border-white/[0.08] bg-carbon-950 text-slate-400 hover:text-slate-200 font-medium text-sm flex items-center justify-center gap-2 transition';
+      });
+
+      const watchFields = document.getElementById('watch-fields');
+      const fragFields = document.getElementById('fragrance-fields');
+      if (cat === 'watch') {
+        watchFields.classList.remove('hidden');
+        fragFields.classList.add('hidden');
+        document.getElementById('label-name').textContent = 'Watch Model / Name *';
+        document.getElementById('field-name').placeholder = 'e.g., Prospex Speedtimer, G-Shock GA-2100';
+      } else {
+        watchFields.classList.add('hidden');
+        fragFields.classList.remove('hidden');
+        document.getElementById('label-name').textContent = 'Fragrance / Spray Name *';
+        document.getElementById('field-name').placeholder = 'e.g., Bleu de Chanel, Sauvage, Cool Water';
+      }
+    }
+
+    function openAddModal() {
+      document.getElementById('item-form').reset();
+      document.getElementById('field-id').value = '';
+      setFormPhotoPreview('');
+      setStarPickerValue(5);
+      setFormCategory(state.activeTab === 'fragrance' ? 'fragrance' : 'watch');
+      document.getElementById('modal-form-title').textContent = 'Add New Item';
+      const modal = document.getElementById('modal-form');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function openEditModal(item) {
+      document.getElementById('item-form').reset();
+      document.getElementById('field-id').value = item.id;
+      setFormCategory(item.category);
+      setFormPhotoPreview(item.photo || '');
+      setStarPickerValue(item.rating || 5);
+
+      document.getElementById('field-brand').value = item.brand || '';
+      document.getElementById('field-name').value = item.name || '';
+      document.getElementById('field-favorite').checked = !!item.favorite;
+      document.getElementById('field-notes').value = item.notes || '';
+
+      if (item.category === 'watch') {
+        document.getElementById('field-movement').value = item.movement || 'Automatic';
+        document.getElementById('field-dial').value = item.dial || '';
+        document.getElementById('field-case-size').value = item.caseSize || '';
+        document.getElementById('field-strap').value = item.strap || '';
+        document.getElementById('field-water').value = item.waterResistance || '';
+      } else {
+        document.getElementById('field-frag-type').value = item.fragType || 'Perfume (EDP)';
+        document.getElementById('field-scent-family').value = item.scentFamily || '';
+        document.getElementById('field-volume').value = item.volume || '';
+        document.getElementById('field-longevity').value = item.longevity || 'Long-Lasting (7–9 hrs)';
+        document.getElementById('field-occasion').value = item.occasion || 'Daily';
+      }
+
+      document.getElementById('modal-form-title').textContent = `Edit ${item.brand} ${item.name}`;
+      const modal = document.getElementById('modal-form');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeFormModal() {
+      const modal = document.getElementById('modal-form');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openDetailModal(id) {
+      const item = state.items.find((i) => i.id === id);
+      if (!item) return;
+      state.detailItemId = id;
+
+      // Reset inline delete prompt
+      document.getElementById('btn-delete-init').classList.remove('hidden');
+      document.getElementById('delete-confirm-prompt').classList.add('hidden');
+      document.getElementById('delete-confirm-prompt').classList.remove('flex');
+
+      const isWatch = item.category === 'watch';
+      const imgEl = document.getElementById('detail-img');
+      const fallbackEl = document.getElementById('detail-fallback');
+
+      if (item.photo) {
+        imgEl.src = item.photo;
+        imgEl.classList.remove('hidden');
+        fallbackEl.classList.add('hidden');
+        fallbackEl.classList.remove('flex');
+      } else {
+        imgEl.classList.add('hidden');
+        fallbackEl.classList.remove('hidden');
+        fallbackEl.classList.add('flex');
+      }
+
+      document.getElementById('detail-badge').textContent = isWatch
+        ? `Watch • ${item.movement || 'Timepiece'}`
+        : item.fragType || 'Fragrance';
+      document.getElementById('detail-brand').textContent = item.brand;
+      document.getElementById('detail-name').textContent = item.name;
+      document.getElementById('detail-rating').textContent = `★ ${Number(item.rating || 5)} / 5`;
+
+      const favBtn = document.getElementById('detail-fav-btn');
+      favBtn.innerHTML = `<svg class="w-5 h-5 ${item.favorite ? 'text-amber-400' : 'text-slate-400'}" viewBox="0 0 24 24" fill="${
+        item.favorite ? 'currentColor' : 'none'
+      }" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`;
+
+      const specsList = isWatch
+        ? [
+            { label: 'Movement', value: item.movement || '—' },
+            { label: 'Dial Color', value: item.dial || '—' },
+            { label: 'Case Size', value: item.caseSize || '—' },
+            { label: 'Strap / Bracelet', value: item.strap || '—' },
+            { label: 'Water Resistance', value: item.waterResistance || '—' },
+          ]
+        : [
+            { label: 'Type', value: item.fragType || '—' },
+            { label: 'Bottle Size', value: item.volume || '—' },
+            { label: 'Scent Family / Notes', value: item.scentFamily || '—' },
+            { label: 'Longevity', value: item.longevity || '—' },
+            { label: 'Occasion', value: item.occasion || '—' },
+          ];
+
+      document.getElementById('detail-specs').innerHTML = specsList
+        .map(
+          (s) => `
+          <div class="bg-carbon-950 border border-white/[0.07] rounded-xl p-3">
+            <p class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">${escapeHtml(s.label)}</p>
+            <p class="text-xs sm:text-sm text-slate-200 font-medium mt-0.5">${escapeHtml(s.value)}</p>
+          </div>
+        `
+        )
+        .join('');
+
+      const notesBox = document.getElementById('detail-notes-box');
+      if (item.notes && item.notes.trim() !== '') {
+        notesBox.classList.remove('hidden');
+        document.getElementById('detail-notes').textContent = item.notes;
+      } else {
+        notesBox.classList.add('hidden');
+      }
+
+      const modal = document.getElementById('modal-detail');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('modal-detail');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      state.detailItemId = null;
+    }
+
+    function openCloudModal() {
+      const modal = document.getElementById('modal-cloud');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCloudModal() {
+      const modal = document.getElementById('modal-cloud');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 7. EXPORT & IMPORT BACKUP HANDLERS
+    // =========================================================================
+    function exportCollectionJson() {
+      if (state.items.length === 0) {
+        showToast('Your vault is empty — add items before exporting.', 'error');
+        return;
+      }
+      try {
+        const json = JSON.stringify(state.items, null, 2);
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        link.href = url;
+        link.download = `chronos-scent-backup-${dateStr}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast(`Exported ${state.items.length} item(s) to JSON backup!`);
+      } catch (err) {
+        showToast('Export failed. Please try again.', 'error');
+      }
+    }
+
+    function handleImportFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed)) throw new Error('Invalid JSON structure');
+
+          const existingIds = new Set(state.items.map((i) => i.id));
+          let importedCount = 0;
+
+          for (const entry of parsed) {
+            if (entry && entry.brand && entry.name && entry.category) {
+              const cleanItem = {
+                ...entry,
+                id: entry.id && !existingIds.has(entry.id)
+                  ? entry.id
+                  : `imp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                createdAt: entry.createdAt || Date.now(),
+              };
+              state.items.unshift(cleanItem);
+              await syncSaveItem(cleanItem);
+              importedCount++;
+            }
+          }
+
+          renderAll();
+          showToast(`Restored ${importedCount} item(s) into your Vault!`);
+        } catch (err) {
+          showToast('Invalid backup file. Please choose a valid .json export.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // 8. WIRE UP ALL BUTTONS & EVENT LISTENERS
+    // =========================================================================
+    function bindEvents() {
+      // Top Navigation Buttons
+      document.getElementById('btn-open-add').addEventListener('click', openAddModal);
+      document.getElementById('btn-empty-add').addEventListener('click', openAddModal);
+      document.getElementById('btn-export').addEventListener('click', exportCollectionJson);
+      document.getElementById('btn-modal-export').addEventListener('click', exportCollectionJson);
+
+      const importInput = document.getElementById('input-import');
+      importInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleImportFile(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+      document.getElementById('btn-modal-import').addEventListener('click', () => importInput.click());
+
+      // Cloud Sync Modal & Auth
+      document.getElementById('btn-cloud-sync').addEventListener('click', openCloudModal);
+      document.getElementById('btn-close-cloud').addEventListener('click', closeCloudModal);
+
+      document.getElementById('btn-google-signin').addEventListener('click', async () => {
+        if (!auth) return;
+        try {
+          const provider = new GoogleAuthProvider();
+          await signInWithPopup(auth, provider);
+          showToast('Signed in with Google! Your vault is syncing.');
+          closeCloudModal();
+        } catch (err) {
+          showToast('Google Sign-In cancelled or blocked by browser popup.', 'error');
+        }
+      });
+
+      document.getElementById('btn-google-signout').addEventListener('click', async () => {
+        if (!auth) return;
+        try {
+          await signOut(auth);
+          await signInAnonymously(auth);
+          showToast('Signed out of Google. Local storage remains active.');
+        } catch (err) {
+          showToast('Error signing out.', 'error');
+        }
+      });
+
+      // Load Sample Demo Items (only when clicked)
+      document.getElementById('btn-load-samples').addEventListener('click', async () => {
+        for (const demo of DEMO_ITEMS) {
+          const copy = { ...demo, id: `demo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}` };
+          state.items.push(copy);
+          await syncSaveItem(copy);
+        }
+        renderAll();
+        showToast('Loaded 3 sample items to explore.');
+      });
+
+      // Primary Category Tabs
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          state.activeSubFilter = 'all';
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 'tab-btn flex-1 lg:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 bg-carbon-800 text-white shadow-sm'
+              : 'tab-btn flex-1 lg:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200';
+          });
+          renderSubFilters();
+          renderGrid();
+        });
+      });
+
+      // Dynamic Sub-Filter Pills
+      document.getElementById('subfilter-bar').addEventListener('click', (e) => {
+        const pill = e.target.closest('.subfilter-pill');
+        if (!pill) return;
+        state.activeSubFilter = pill.dataset.subfilter;
+        renderSubFilters();
+        renderGrid();
+      });
+
+      // Live Search & Clear Button
+      const searchInput = document.getElementById('search-input');
+      const clearBtn = document.getElementById('btn-clear-search');
+      searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        clearBtn.classList.toggle('hidden', state.searchQuery.length === 0);
+        renderGrid();
+      });
+      clearBtn.addEventListener('click', () => {
+        state.searchQuery = '';
+        searchInput.value = '';
+        clearBtn.classList.add('hidden');
+        renderGrid();
+      });
+
+      // Favorites Filter Toggle
+      const favFilterBtn = document.getElementById('btn-filter-fav');
+      const favFilterIcon = document.getElementById('icon-filter-fav');
+      favFilterBtn.addEventListener('click', () => {
+        state.onlyFavorites = !state.onlyFavorites;
+        if (state.onlyFavorites) {
+          favFilterBtn.className =
+            'px-3 py-2 rounded-xl bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-xs sm:text-sm font-semibold transition active:scale-95 flex items-center gap-1.5 shrink-0';
+          favFilterIcon.setAttribute('fill', 'currentColor');
+        } else {
+          favFilterBtn.className =
+            'px-3 py-2 rounded-xl bg-carbon-950 border border-white/[0.08] text-slate-400 hover:text-indigo-300 text-xs sm:text-sm font-medium transition active:scale-95 flex items-center gap-1.5 shrink-0';
+          favFilterIcon.setAttribute('fill', 'none');
+        }
+        renderGrid();
+      });
+
+      // Sort Dropdown
+      document.getElementById('sort-select').addEventListener('change', (e) => {
+        state.sortBy = e.target.value;
+        renderGrid();
+      });
+
+      // Form Modal Controls
+      document.getElementById('btn-close-form').addEventListener('click', closeFormModal);
+      document.getElementById('btn-cancel-form').addEventListener('click', closeFormModal);
+
+      document.querySelectorAll('.form-cat-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setFormCategory(btn.dataset.formCategory));
+      });
+
+      document.querySelectorAll('.star-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setStarPickerValue(btn.dataset.star));
+      });
+
+      // Photo Dropzone & Camera/File Upload
+      const dropZone = document.getElementById('drop-zone');
+      const photoFileInput = document.getElementById('field-photo-file');
+      dropZone.addEventListener('click', () => photoFileInput.click());
+      photoFileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) compressImageFile(e.target.files[0]);
+      });
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('border-blue-500', 'bg-carbon-900');
+      });
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('border-blue-500', 'bg-carbon-900');
+      });
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('border-blue-500', 'bg-carbon-900');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) compressImageFile(e.dataTransfer.files[0]);
+      });
+      document.getElementById('btn-remove-photo').addEventListener('click', (e) => {
+        e.stopPropagation();
+        setFormPhotoPreview('');
+      });
+
+      // Save Form Submission
+      document.getElementById('item-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const existingId = document.getElementById('field-id').value;
+        const category = document.getElementById('field-category').value;
+        const brand = document.getElementById('field-brand').value.trim();
+        const name = document.getElementById('field-name').value.trim();
+
+        if (!brand || !name) {
+          showToast('Brand and Model/Name are required.', 'error');
+          return;
+        }
+
+        const existingItem = existingId ? state.items.find((i) => i.id === existingId) : null;
+        const itemObj = {
+          id: existingId || `vault-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          category,
+          brand,
+          name,
+          photo: document.getElementById('field-photo-data').value || '',
+          rating: Number(document.getElementById('field-rating').value || 5),
+          favorite: document.getElementById('field-favorite').checked,
+          notes: document.getElementById('field-notes').value.trim(),
+          createdAt: existingItem ? existingItem.createdAt : Date.now(),
+        };
+
+        if (category === 'watch') {
+          itemObj.movement = document.getElementById('field-movement').value;
+          itemObj.dial = document.getElementById('field-dial').value.trim();
+          itemObj.caseSize = document.getElementById('field-case-size').value.trim();
+          itemObj.strap = document.getElementById('field-strap').value.trim();
+          itemObj.waterResistance = document.getElementById('field-water').value.trim();
+        } else {
+          itemObj.fragType = document.getElementById('field-frag-type').value;
+          itemObj.scentFamily = document.getElementById('field-scent-family').value.trim();
+          itemObj.volume = document.getElementById('field-volume').value.trim();
+          itemObj.longevity = document.getElementById('field-longevity').value;
+          itemObj.occasion = document.getElementById('field-occasion').value;
+        }
+
+        if (existingId) {
+          const idx = state.items.findIndex((i) => i.id === existingId);
+          if (idx !== -1) state.items[idx] = itemObj;
+          showToast(`Updated ${brand} ${name}`);
+        } else {
+          state.items.unshift(itemObj);
+          showToast(`Added ${brand} ${name} to Vault`);
+        }
+
+        await syncSaveItem(itemObj);
+        closeFormModal();
+        renderAll();
+      });
+
+      // Card Grid Clicks & Quick Favorite Star
+      document.getElementById('items-grid').addEventListener('click', async (e) => {
+        const favBtn = e.target.closest('.card-fav-btn');
+        if (favBtn) {
+          e.stopPropagation();
+          const id = favBtn.dataset.favId;
+          const target = state.items.find((i) => i.id === id);
+          if (target) {
+            target.favorite = !target.favorite;
+            await syncSaveItem(target);
+            renderAll();
+          }
+          return;
+        }
+
+        const card = e.target.closest('[data-card-id]');
+        if (card) {
+          openDetailModal(card.dataset.cardId);
+        }
+      });
+
+      // Detail Modal Buttons
+      document.getElementById('btn-close-detail').addEventListener('click', closeDetailModal);
+
+      document.getElementById('detail-fav-btn').addEventListener('click', async () => {
+        if (!state.detailItemId) return;
+        const target = state.items.find((i) => i.id === state.detailItemId);
+        if (target) {
+          target.favorite = !target.favorite;
+          await syncSaveItem(target);
+          openDetailModal(state.detailItemId);
+          renderAll();
+        }
+      });
+
+      document.getElementById('btn-detail-edit').addEventListener('click', () => {
+        if (!state.detailItemId) return;
+        const target = state.items.find((i) => i.id === state.detailItemId);
+        closeDetailModal();
+        if (target) openEditModal(target);
+      });
+
+      document.getElementById('btn-delete-init').addEventListener('click', () => {
+        document.getElementById('btn-delete-init').classList.add('hidden');
+        const prompt = document.getElementById('delete-confirm-prompt');
+        prompt.classList.remove('hidden');
+        prompt.classList.add('flex');
+      });
+
+      document.getElementById('btn-delete-cancel').addEventListener('click', () => {
+        document.getElementById('btn-delete-init').classList.remove('hidden');
+        const prompt = document.getElementById('delete-confirm-prompt');
+        prompt.classList.add('hidden');
+        prompt.classList.remove('flex');
+      });
+
+      document.getElementById('btn-delete-confirm').addEventListener('click', async () => {
+        if (!state.detailItemId) return;
+        const target = state.items.find((i) => i.id === state.detailItemId);
+        const deleteId = state.detailItemId;
+        state.items = state.items.filter((i) => i.id !== deleteId);
+        await syncDeleteItem(deleteId);
+        closeDetailModal();
+        renderAll();
+        showToast(`Deleted ${target ? `${target.brand} ${target.name}` : 'item'}`);
+      });
+
+      // Backdrop & Escape Key Close for All Modals
+      ['modal-form', 'modal-detail', 'modal-cloud'].forEach((modalId) => {
+        const el = document.getElementById(modalId);
+        el.addEventListener('click', (e) => {
+          if (e.target === el) {
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+          }
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeFormModal();
+          closeDetailModal();
+          closeCloudModal();
+        }
+      });
+    }
+
+    // =========================================================================
+    // 9. BOOTSTRAP APPLICATION
+    // =========================================================================
+    async function bootstrap() {
+      bindEvents();
+      try {
+        state.items = await idbGetAll();
+      } catch (err) {
+        console.error('IndexedDB load error:', err);
+        state.items = [];
+      }
+      renderAll();
+      await initCloudSync();
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>
